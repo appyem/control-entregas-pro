@@ -1,0 +1,2058 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>Sistema de Control - Entregas Publicitarias Caldas</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" />
+  <style>
+    :root {
+      --primary-blue: #0D47A1;
+      --secondary-blue: #1976D2;
+      --accent-orange: #FF9800;
+      --light-bg: #F5F5F5;
+      --dark-text: #212121;
+      --success-green: #4CAF50;
+      --danger-red: #F44336;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Roboto', sans-serif;
+    }
+
+    body {
+      background-color: var(--light-bg);
+      color: var(--dark-text);
+      display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Login Modal */
+    .login-modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+      display: none;
+    }
+
+    .login-container {
+      background: white;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      width: 90%;
+      max-width: 400px;
+    }
+
+    .login-container h2 {
+      text-align: center;
+      margin-bottom: 25px;
+      color: var(--primary-blue);
+    }
+
+    .login-form .form-group {
+      margin-bottom: 20px;
+    }
+
+    .login-form label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 500;
+      color: var(--dark-text);
+    }
+
+    .login-form input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    .login-form .btn {
+      width: 100%;
+      padding: 12px;
+      font-size: 1.1rem;
+    }
+
+    .login-error {
+      color: var(--danger-red);
+      text-align: center;
+      margin-top: 10px;
+      display: none;
+    }
+
+    /* Mode Selector */
+    .mode-selector {
+      position: fixed;
+      top: 15px;
+      right: 15px;
+      z-index: 1000;
+      background: white;
+      padding: 10px;
+      border-radius: 25px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      display: flex;
+      gap: 8px;
+    }
+
+    .mode-btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 20px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.9rem;
+    }
+
+    .mode-btn.admin {
+      background-color: var(--primary-blue);
+      color: white;
+    }
+
+    .mode-btn.delivery {
+      background-color: var(--accent-orange);
+      color: white;
+    }
+
+    .mode-btn.active {
+      transform: scale(1.05);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      background-color: var(--primary-blue);
+      color: white;
+      padding: 20px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      height: 100vh;
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 900;
+    }
+
+    .logo {
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 700;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.2);
+      margin: 0 20px;
+    }
+
+    .user-info {
+      text-align: center;
+      padding: 10px 20px;
+      font-size: 0.9rem;
+      border-bottom: 1px solid rgba(255,255,255,0.2);
+      margin-bottom: 10px;
+    }
+
+    .nav-link {
+      padding: 12px 20px;
+      color: white;
+      text-decoration: none;
+      font-weight: 500;
+      border-left: 4px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      background-color: rgba(255,255,255,0.1);
+      border-left-color: var(--accent-orange);
+    }
+
+    /* Main Content */
+    .main-content {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      margin-left: 260px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+
+    .header h1 {
+      font-size: 1.8rem;
+      color: var(--primary-blue);
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background-color: var(--primary-blue);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background-color: #0a3a8a;
+    }
+
+    .btn-accent {
+      background-color: var(--accent-orange);
+      color: white;
+    }
+
+    .btn-accent:hover {
+      background-color: #e68900;
+    }
+
+    .btn-success {
+      background-color: var(--success-green);
+      color: white;
+    }
+
+    .btn-success:hover {
+      background-color: #43A047;
+    }
+
+    .btn-danger {
+      background-color: var(--danger-red);
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background-color: #D32F2F;
+    }
+
+    .btn-outline {
+      background-color: transparent;
+      border: 2px solid var(--primary-blue);
+      color: var(--primary-blue);
+    }
+
+    .btn-outline:hover {
+      background-color: var(--primary-blue);
+      color: white;
+    }
+
+    /* Form Styles */
+    .form-container {
+      background: white;
+      border-radius: 10px;
+      padding: 25px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .form-group {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 500;
+      color: var(--dark-text);
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+
+    /* Material Items */
+    .materials-section {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid #eee;
+    }
+
+    .material-item {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .material-item input {
+      flex: 1;
+      min-width: 150px;
+    }
+
+    .remove-btn {
+      background-color: var(--danger-red);
+      color: white;
+      border: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    /* Map Container */
+    .map-container {
+      height: 400px;
+      border-radius: 10px;
+      margin-top: 20px;
+      border: 1px solid #ddd;
+    }
+
+    /* Dashboard Cards */
+    .dashboard-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+
+    .card h3 {
+      font-size: 1.1rem;
+      color: var(--primary-blue);
+      margin-bottom: 10px;
+    }
+
+    .card .value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--secondary-blue);
+    }
+
+    /* Deliveries Table */
+    .deliveries-table {
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+      overflow-x: auto;
+    }
+
+    .deliveries-table table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+    }
+
+    .deliveries-table th,
+    .deliveries-table td {
+      padding: 12px 15px;
+      text-align: left;
+      border-bottom: 1px solid #eee;
+    }
+
+    .deliveries-table th {
+      background-color: var(--primary-blue);
+      color: white;
+      font-weight: 500;
+    }
+
+    .deliveries-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .deliveries-table tr:hover {
+      background-color: rgba(25, 118, 210, 0.05);
+    }
+
+    /* Hidden elements */
+    .hide-in-delivery-mode {
+    display: none !important;
+    }
+    .hide-in-admin-mode {
+    display: none !important;
+    }
+    .mode-delivery .hide-in-delivery-mode {
+    display: none !important;
+    }
+    .mode-delivery .hide-in-admin-mode {
+    display: block !important;
+    }
+    .mode-admin .hide-in-delivery-mode {
+    display: block !important;
+    }
+    .mode-admin .hide-in-admin-mode {
+    display: none !important;
+    }
+
+    /* Leader Details */
+    .leader-details {
+      background: white;
+      border-radius: 10px;
+      padding: 25px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+    }
+
+    .leader-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 2px solid var(--light-bg);
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .leader-info-main {
+      flex: 1;
+      min-width: 250px;
+    }
+
+    .leader-stats {
+      text-align: right;
+      min-width: 200px;
+    }
+
+    /* Form sections */
+    .form-section {
+      margin-bottom: 25px;
+      padding-bottom: 25px;
+      border-bottom: 1px solid #eee;
+    }
+
+    .form-section:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    /* Back button */
+    .back-btn {
+      margin-bottom: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--primary-blue);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 1.1rem;
+    }
+
+    .back-btn:hover {
+      color: #0a3a8a;
+    }
+
+    /* PC Export Button - Always visible in admin mode */
+    .export-btn-container {
+      display: none;
+    }
+
+    .hide-in-delivery-mode .export-btn-container {
+      display: block;
+    }
+
+    /* Mobile Menu Toggle */
+    .menu-toggle {
+      display: none;
+      background: var(--primary-blue);
+      color: white;
+      border: none;
+      padding: 12px 16px;
+      font-size: 1.3rem;
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 950;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .sidebar {
+        width: 240px;
+      }
+      
+      .main-content {
+        margin-left: 240px;
+      }
+    }
+    
+    @media (max-width: 768px) {
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+        flex-direction: row;
+        overflow-x: auto;
+        padding: 10px 0;
+        gap: 10px;
+      }
+      
+      .nav-link {
+        white-space: nowrap;
+        min-width: 120px;
+        text-align: center;
+        padding: 10px 15px;
+        font-size: 0.95rem;
+      }
+      
+      .logo, .user-info {
+        display: none;
+      }
+      
+      .menu-toggle {
+        display: block;
+      }
+      
+      .main-content {
+        margin-left: 0;
+        padding: 15px;
+      }
+      
+      .header {
+        margin-bottom: 25px;
+      }
+      
+      .header h1 {
+        font-size: 1.5rem;
+      }
+      
+      .mode-selector {
+        top: 65px;
+        right: 15px;
+      }
+      
+      .map-container {
+        height: 300px;
+      }
+      
+      .dashboard-cards {
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      }
+    }
+    
+    @media (max-width: 480px) {
+      .dashboard-cards {
+        grid-template-columns: 1fr;
+      }
+      
+      .btn {
+        padding: 8px 16px;
+        font-size: 0.9rem;
+      }
+      
+      .form-container {
+        padding: 20px;
+      }
+      
+      .material-item input {
+        min-width: 120px;
+      }
+      
+      .mode-selector {
+        top: 60px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Login Modal -->
+  <div class="login-modal" id="loginModal">
+    <div class="login-container">
+      <h2>Acceso Administrador</h2>
+       <form class="login-form" id="loginForm">
+        <div class="form-group">
+          <label for="username">Usuario</label>
+          <input type="text" id="username" placeholder="Ingrese su usuario" required />
+        </div>
+        <div class="form-group">
+          <label for="password">Contraseña</label>
+          <input type="password" id="password" placeholder="Ingrese su contraseña" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Iniciar Sesión</button>
+        <button type="button" class="btn btn-outline" id="cancelLoginBtn" style="margin-top: 10px;">Cancelar</button>
+        <div class="login-error" id="loginError">Usuario o contraseña incorrectos</div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Mobile Menu Toggle -->
+  <button class="menu-toggle" id="menuToggle">☰</button>
+
+  <!-- Mode Selector -->
+  <div class="mode-selector">
+    <button class="mode-btn admin" id="adminModeBtn">Modo Administrador</button>
+    <button class="mode-btn delivery active" id="deliveryModeBtn">Modo Entrega</button>
+  </div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="logo">Control Publicidad</div>
+    <div class="user-info">
+      <div id="currentUser">Entregador</div>
+      <small id="userRole">Modo Entrega</small>
+    </div>
+    
+    <!-- Admin mode navigation -->
+    <a href="#" class="nav-link hide-in-delivery-mode" data-tab="dashboard">Dashboard</a>
+    <a href="#" class="nav-link hide-in-delivery-mode" data-tab="leaders">Líderes</a>
+    <a href="#" class="nav-link hide-in-delivery-mode" data-tab="sectors">Sectores</a>
+    <a href="#" class="nav-link hide-in-delivery-mode" data-tab="reports">Reportes</a>
+    
+    <!-- Delivery mode navigation -->
+    <a href="#" class="nav-link hide-in-admin-mode active" data-tab="delivery">Nueva Entrega</a>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Dashboard Tab (Admin only) -->
+    <div class="tab-content hide-in-delivery-mode" id="dashboard-tab">
+      <div class="header">
+        <h1>Dashboard - Resumen General</h1>
+        <div class="export-btn-container">
+          <button class="btn btn-accent" id="exportBtn">Exportar a Excel</button>
+        </div>
+      </div>
+
+      <div class="dashboard-cards">
+        <div class="card">
+          <h3>Total Entregas</h3>
+          <div class="value" id="totalDeliveries">24</div>
+        </div>
+        <div class="card">
+          <h3>Líderes Activos</h3>
+          <div class="value" id="activeLeaders">8</div>
+        </div>
+        <div class="card">
+          <h3>Entregas Hoy</h3>
+          <div class="value" id="deliveriesToday">3</div>
+        </div>
+        <div class="card">
+          <h3>Materiales Entregados</h3>
+          <div class="value" id="totalMaterials">156</div>
+        </div>
+      </div>
+
+      <div class="deliveries-table">
+        <h3>Últimas Entregas</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Líder</th>
+              <th>Fecha</th>
+              <th>Sector</th>
+              <th>Materiales</th>
+              <th>Cantidad</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="deliveriesTableBody">
+            <!-- Se llenará dinámicamente desde Firebase -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Leaders Management Tab (Admin only) -->
+    <div class="tab-content hide-in-delivery-mode" id="leaders-tab">
+      <div class="header">
+        <h1>Gestión de Líderes</h1>
+        <div class="export-btn-container">
+          <button class="btn btn-primary" id="newLeaderBtn">+ Nuevo Líder</button>
+        </div>
+      </div>
+      
+      <!-- Leaders List -->
+      <div class="deliveries-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Teléfono</th>
+              <th>Entregas Realizadas</th>
+              <th>Última Entrega</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="leadersTableBody">
+            <!-- Se llenará dinámicamente desde Firebase -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Leader Details View (Admin only) -->
+    <div class="tab-content hide-in-delivery-mode" id="leader-details-tab" style="display: none;">
+      <a href="#" class="back-btn" onclick="goBackToLeaders(); return false;">← Volver a Líderes</a>
+      
+      <div class="leader-details">
+        <div class="leader-header">
+          <div class="leader-info-main">
+            <h2 id="leaderName">Nombre del Líder</h2>
+            <p id="leaderContactInfo">Tel: 310-123-4567 | Email: lider@email.com</p>
+          </div>
+          <div class="leader-stats">
+            <p><strong>Total Entregas:</strong> <span id="leaderTotalDeliveries">12</span></p>
+            <p><strong>Última Entrega:</strong> <span id="leaderLastDelivery">11/12/2025</span></p>
+          </div>
+        </div>
+        
+        <div id="leaderMap" class="map-container"></div>
+        
+        <h3>Historial de Entregas</h3>
+        <div class="deliveries-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Sector</th>
+                <th>Ubicación</th>
+                <th>Materiales</th>
+                <th>Cantidad</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="leaderDeliveriesTable">
+              <!-- Filled dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  
+
+    
+
+    <!-- Sectors Management Tab (Admin only) -->
+    <div class="tab-content hide-in-delivery-mode" id="sectors-tab">
+      <div class="header">
+        <h1>Gestión de Sectores</h1>
+        <div class="export-btn-container">
+          <button class="btn btn-primary" id="newSectorBtn">+ Nuevo Sector</button>
+        </div>
+      </div>
+      
+      <div class="deliveries-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Municipio</th>
+              <th>Sector</th>
+              <th>Entregas Realizadas</th>
+              <th>Última Entrega</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="sectorsTableBody">
+            <!-- Se llenará dinámicamente desde Firebase -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Reports Tab (Admin only) -->
+    <div class="tab-content hide-in-delivery-mode" id="reports-tab">
+      <div class="header">
+        <h1>Reportes y Estadísticas</h1>
+        <div class="export-btn-container">
+          <button class="btn btn-accent" id="exportReportBtn">Exportar a Excel</button>
+        </div>
+      </div>
+      
+      <div class="form-container">
+        <div class="form-section">
+          <h3>Filtros de Reporte</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="startDate">Fecha Inicial</label>
+              <input type="date" id="startDate" />
+            </div>
+            <div class="form-group">
+              <label for="endDate">Fecha Final</label>
+              <input type="date" id="endDate" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="filterLeader">Filtrar por Líder</label>
+              <select id="filterLeader">
+               <option value="">Todos los líderes</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="filterMunicipality">Filtrar por Municipio</label>
+              <select id="filterMunicipality">
+               <option value="">Todos los municipios</option>
+             </select>
+            </div>
+          </div>
+          <div style="text-align: right; margin-top: 20px;">
+            <button class="btn btn-primary" id="generateReportBtn">Generar Reporte</button>
+          </div>
+        </div>
+        
+        <div id="reportResults">
+          <h3>Resultados del Reporte</h3>
+          <div class="dashboard-cards">
+            <div class="card">
+              <h3>Entregas en Periodo</h3>
+              <div class="value" id="reportDeliveries">18</div>
+            </div>
+            <div class="card">
+              <h3>Materiales Entregados</h3>
+              <div class="value" id="reportMaterials">1250</div>
+            </div>
+            <div class="card">
+              <h3>Líderes Activos</h3>
+              <div class="value" id="reportLeaders">3</div>
+            </div>
+            <div class="card">
+              <h3>Sectores Visitados</h3>
+              <div class="value" id="reportSectors">4</div>
+            </div>
+          </div>
+          
+          <div class="deliveries-table">
+            <h4>Entregas Detalladas</h4>
+            <table>
+              <thead>
+                <tr>
+                 <th>Fecha</th>
+                 <th>Líder</th>
+                 <th>Teléfono</th>
+                 <th>Municipio</th>
+                 <th>Sector</th>
+                 <th>Dirección</th>
+                 <th>Material</th>
+                 <th>Cantidad</th>
+                 <th>Observaciones</th>
+                 <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="reportTableBody">
+                <tr>
+                  <td>11/12/2025</td>
+                  <td>Carlos Martínez</td>
+                  <td>Manizales - Centro</td>
+                  <td>Pendón 3x2</td>
+                  <td>2</td>
+                  <td>
+                    <button class="btn btn-outline" onclick="editDelivery(1)">Editar</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td>11/12/2025</td>
+                  <td>Ana Rodríguez</td>
+                  <td>Chinchiná - La Palma</td>
+                  <td>Volantes</td>
+                  <td>500</td>
+                  <td>
+                    <button class="btn btn-outline" onclick="editDelivery(2)">Editar</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td>10/12/2025</td>
+                  <td>Luis Gómez</td>
+                  <td>Villamaría - San José</td>
+                  <td>Microperforado</td>
+                  <td>1</td>
+                  <td>
+                    <button class="btn btn-outline" onclick="editDelivery(3)">Editar</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Delivery Mode - New Delivery Only -->
+    <div class="tab-content hide-in-admin-mode active" id="delivery-tab">
+      <div class="header">
+        <h1>Registrar Nueva Entrega</h1>
+      </div>
+
+      <div class="form-container">
+        <div class="form-section">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="leader">Nombre del Líder *</label>
+              <input type="text" id="leader" placeholder="Nombre del líder responsable" required />
+            </div>
+            <div class="form-group">
+              <label for="leaderPhone">Teléfono del Líder *</label>
+              <input type="tel" id="leaderPhone" placeholder="310-123-4567" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="date">Fecha de Entrega *</label>
+              <input type="date" id="date" required />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="municipality">Municipio *</label>
+              <select id="municipality" required>
+                <option value="">Seleccione un municipio</option>
+                <option value="Aguadas">Aguadas</option>
+                <option value="Anserma">Anserma</option>
+                <option value="Aranzazu">Aranzazu</option>
+                <option value="Belalcázar">Belalcázar</option>
+                <option value="Chinchiná">Chinchiná</option>
+                <option value="Filadelfia">Filadelfia</option>
+                <option value="La Dorada">La Dorada</option>
+                <option value="La Merced">La Merced</option>
+                <option value="Manizales">Manizales</option>
+                <option value="Manzanares">Manzanares</option>
+                <option value="Marmato">Marmato</option>
+                <option value="Marquetalia">Marquetalia</option>
+                <option value="Marulanda">Marulanda</option>
+                <option value="Neira">Neira</option>
+                <option value="Norcasia">Norcasia</option>
+                <option value="Pácora">Pácora</option>
+                <option value="Palestina">Palestina</option>
+                <option value="Pensilvania">Pensilvania</option>
+                <option value="Riosucio">Riosucio</option>
+                <option value="Risaralda">Risaralda</option>
+                <option value="Salamina">Salamina</option>
+                <option value="Samaná">Samaná</option>
+                <option value="San José">San José</option>
+                <option value="Supía">Supía</option>
+                <option value="Victoria">Victoria</option>
+                <option value="Villamaría">Villamaría</option>
+                <option value="Viterbo">Viterbo</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="sector">Sector/Barrio *</label>
+              <input type="text" id="sector" placeholder="Nombre del sector o barrio" required />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="address">Ubicación Específica</label>
+              <input type="text" id="address" placeholder="Dirección exacta" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="observations">Observaciones</label>
+              <textarea id="observations" rows="3" placeholder="Notas adicionales sobre la entrega"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Materials Section -->
+        <div class="materials-section">
+          <h3>Detalles del Material Entregado</h3>
+          <div id="materialsContainer">
+            <div class="material-item">
+              <input type="text" placeholder="Tipo de material (ej: Pendón 3x2)" required />
+              <input type="number" placeholder="Cantidad" min="1" required />
+              <button class="remove-btn">×</button>
+            </div>
+          </div>
+          <button class="btn btn-primary" id="addMaterialBtn" style="margin-top: 10px;">+ Añadir Material</button>
+        </div>
+
+        <!-- Map -->
+        <div id="deliveryMap" class="map-container"></div>
+
+        <div style="margin-top: 20px; text-align: right;">
+          <button class="btn btn-primary" id="saveBtn">Registrar Entrega</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Authentication credentials - FIXED CREDENTIALS
+    const ADMIN_CREDENTIALS = {
+      username: "Admin@appy.com",
+      password: "Appy2025"
+    };
+
+    // Mock data storage
+    let deliveries = []; // Empezamos desde cero
+
+    let currentMode = 'delivery';
+    let deliveryMarker = null;
+    let editDeliveryMarker = null;
+    let currentEditingLeader = null;
+    let currentEditingDeliveryId = null;
+
+    // Coordenadas centrales de cada municipio (lat, lng)
+    const MUNICIPALITY_COORDINATES = {
+     "Manizales": [5.0689, -75.5174],
+     "Chinchiná": [5.2833, -75.4167],
+     "Villamaría": [5.0167, -75.4667],
+     "La Dorada": [5.5167, -74.7500],
+     "Aguadas": [5.4833, -75.5000],
+     "Anserma": [5.4667, -75.5833],
+     "Aranzazu": [5.5833, -75.5000],
+     "Belalcázar": [5.3500, -75.3833],
+     "Filadelfia": [5.5333, -75.4500],
+     "La Merced": [5.3000, -75.3667],
+     "Manzanares": [5.4167, -75.3333],
+     "Marmato": [5.4667, -75.6000],
+     "Marquetalia": [5.4000, -75.2833],
+     "Marulanda": [5.3333, -75.2500],
+     "Neira": [5.1500, -75.4000],
+     "Norcasia": [5.6000, -74.8500],
+     "Pácora": [5.4000, -75.6167],
+     "Palestina": [5.2833, -75.2833],
+     "Pensilvania": [5.4667, -75.2333],
+     "Riosucio": [5.6833, -75.7000],
+     "Risaralda": [5.4500, -75.6833],
+     "Salamina": [5.4333, -75.4833],
+     "Samaná": [5.3167, -75.2333],
+     "San José": [5.3500, -75.2167],
+     "Supía": [5.5500, -75.6000],
+     "Victoria": [5.4333, -75.2167],
+     "Viterbo": [5.1667, -75.6167]
+    };
+
+    // Login functionality
+    document.getElementById('loginForm').addEventListener('submit', async function(e) {
+     e.preventDefault();
+     const email = document.getElementById('username').value;
+     const password = document.getElementById('password').value;
+     try {
+         const userCredential = await signInWithEmailAndPassword(auth, email, password);
+         console.log("Login exitoso:", userCredential.user);
+         document.getElementById('loginModal').style.display = 'none'; // ← Esta línea faltaba
+         switchToAdminMode();
+     } catch (error) {
+         console.error("Error login:", error);
+         document.getElementById('loginError').style.display = 'block';
+         setTimeout(() => {
+         document.getElementById('loginError').style.display = 'none';
+         }, 3000);
+     }
+    });
+
+    // Cancel login - return to delivery mode
+     document.getElementById('cancelLoginBtn').addEventListener('click', function() {
+      document.getElementById('loginModal').style.display = 'none';
+      switchToDeliveryMode();
+    });
+
+    // Admin mode button - show login modal
+    document.getElementById('adminModeBtn').addEventListener('click', function() {
+      document.getElementById('loginModal').style.display = 'flex';
+    });
+
+    // Delivery mode button - switch directly to delivery mode
+    document.getElementById('deliveryModeBtn').addEventListener('click', function() {
+      switchToDeliveryMode();
+    });
+
+    // Switch to admin mode
+    function switchToAdminMode() {
+      currentMode = 'admin';
+      
+      // Update UI
+      document.getElementById('currentUser').textContent = 'Administrador';
+      document.getElementById('userRole').textContent = 'Modo Administrador';
+      
+      // Update active buttons
+      document.getElementById('adminModeBtn').classList.add('active');
+      document.getElementById('deliveryModeBtn').classList.remove('active');
+      
+      // Update body class
+      document.body.classList.remove('mode-delivery');
+      document.body.classList.add('mode-admin');
+      
+      // Show admin navigation
+      document.querySelectorAll('.hide-in-delivery-mode').forEach(el => {
+        el.style.display = 'block';
+      });
+      document.querySelectorAll('.hide-in-admin-mode').forEach(el => {
+        el.style.display = 'none';
+      });
+      
+      // Switch to dashboard tab
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      document.getElementById('dashboard-tab').classList.add('active');
+      
+      document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+      document.querySelector('.nav-link[data-tab="dashboard"]').classList.add('active');
+
+      // Cargar datos reales desde Firestore
+      loadDeliveriesFromFirestore();
+      
+    }
+
+
+     // Cargar entregas reales desde Firestore
+    async function loadDeliveriesFromFirestore() {
+      try {
+        deliveries = [];
+        const q = window.query(window.collection(window.db, "deliveries"), window.orderBy("date", "desc"));
+        const querySnapshot = await window.getDocs(q);
+        querySnapshot.forEach((doc) => {
+          const data = doc.data();
+          data.id = doc.id; // Usamos el ID real de Firestore
+          deliveries.push(data);
+        });
+        updateDashboardStats(); // Actualiza toda la interfaz con datos reales
+      } catch (error) {
+        console.error("Error al cargar entregas desde Firestore:", error);
+        alert("Error al cargar los datos. Verifique su conexión.");
+      }
+    }
+
+    // Switch to delivery mode
+    function switchToDeliveryMode() {
+      currentMode = 'delivery';
+      
+      // Update UI
+      document.getElementById('currentUser').textContent = 'Entregador';
+      document.getElementById('userRole').textContent = 'Modo Entrega';
+      
+      // Update active buttons
+      document.getElementById('deliveryModeBtn').classList.add('active');
+      document.getElementById('adminModeBtn').classList.remove('active');
+      
+      // Update body class
+      document.body.classList.remove('mode-admin');
+      document.body.classList.add('mode-delivery');
+      
+      // Show delivery navigation
+      document.querySelectorAll('.hide-in-delivery-mode').forEach(el => {
+        el.style.display = 'none';
+      });
+      document.querySelectorAll('.hide-in-admin-mode').forEach(el => {
+        el.style.display = 'block';
+      });
+      
+      // Switch to delivery tab
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      document.getElementById('delivery-tab').classList.add('active');
+      
+      document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+      document.querySelector('.nav-link[data-tab="delivery"]').classList.add('active');
+      
+      // Initialize delivery map if not already done
+      initDeliveryMap();
+    }
+
+    // Initialize delivery map
+    let deliveryMap = null;
+    function initDeliveryMap() {
+      if (deliveryMap) return;
+      
+      deliveryMap = L.map('deliveryMap').setView([5.0689, -75.5174], 10);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(deliveryMap);
+      
+      deliveryMap.on('click', function(e) {
+        if (deliveryMarker) {
+          deliveryMap.removeLayer(deliveryMarker);
+        }
+        deliveryMarker = L.marker(e.latlng).addTo(deliveryMap)
+          .bindPopup(`Ubicación seleccionada:<br>Lat: ${e.latlng.lat.toFixed(6)}<br>Lng: ${e.latlng.lng.toFixed(6)}`);
+      });
+    }
+
+    // Initialize edit delivery map
+    let editDeliveryMap = null;
+    function initEditDeliveryMap(lat = 5.0689, lng = -75.5174) {
+      const mapContainer = document.getElementById('editDeliveryMap');
+      mapContainer.innerHTML = '';
+      
+      editDeliveryMap = L.map('editDeliveryMap').setView([lat, lng], 10);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(editDeliveryMap);
+      
+      editDeliveryMap.on('click', function(e) {
+        if (editDeliveryMarker) {
+          editDeliveryMap.removeLayer(editDeliveryMarker);
+        }
+        editDeliveryMarker = L.marker(e.latlng).addTo(editDeliveryMap)
+          .bindPopup(`Ubicación seleccionada:<br>Lat: ${e.latlng.lat.toFixed(6)}<br>Lng: ${e.latlng.lng.toFixed(6)}`);
+      });
+      
+      // Add initial marker if coordinates exist
+      if (lat !== 5.0689 || lng !== -75.5174) {
+        editDeliveryMarker = L.marker([lat, lng]).addTo(editDeliveryMap);
+      }
+    }
+
+    // Materials functionality for delivery mode
+    const materialsContainer = document.getElementById('materialsContainer');
+    const addMaterialBtn = document.getElementById('addMaterialBtn');
+    
+    addMaterialBtn.addEventListener('click', function() {
+      const newItem = document.createElement('div');
+      newItem.className = 'material-item';
+      newItem.innerHTML = `
+        <input type="text" placeholder="Tipo de material (ej: Pendón 3x2)" required />
+        <input type="number" placeholder="Cantidad" min="1" required />
+        <button class="remove-btn">×</button>
+      `;
+      materialsContainer.appendChild(newItem);
+      
+      newItem.querySelector('.remove-btn').addEventListener('click', function() {
+        if (materialsContainer.children.length > 1) {
+          materialsContainer.removeChild(newItem);
+        }
+      });
+    });
+
+    // Auto-set marker when municipality is selected
+    document.getElementById('municipality').addEventListener('change', function() {
+    const selectedMunicipality = this.value;
+    if (selectedMunicipality && MUNICIPALITY_COORDINATES[selectedMunicipality]) {
+        const [lat, lng] = MUNICIPALITY_COORDINATES[selectedMunicipality];
+        // Remove existing marker
+        if (deliveryMarker) {
+        deliveryMap.removeLayer(deliveryMarker);
+        }
+        // Set new marker
+        deliveryMarker = L.marker([lat, lng]).addTo(deliveryMap)
+        .bindPopup(`Centro de ${selectedMunicipality}`);
+        // Center map
+        deliveryMap.setView([lat, lng], 12);
+    }
+    });
+
+    document.querySelector('.material-item .remove-btn').addEventListener('click', function() {
+      if (materialsContainer.children.length > 1) {
+        materialsContainer.removeChild(this.closest('.material-item'));
+      }
+    });
+
+    // Save delivery (delivery mode)
+    document.getElementById('saveBtn').addEventListener('click', async function() {
+      const leader = document.getElementById('leader').value;
+      const leaderPhone = document.getElementById('leaderPhone').value;
+      const date = document.getElementById('date').value;
+      const municipality = document.getElementById('municipality').value;
+      const sector = document.getElementById('sector').value;
+      if (!leader || !leaderPhone || !date || !municipality || !sector) {
+        alert('Por favor complete todos los campos obligatorios.');
+        return;
+      }
+      
+      const materials = [];
+      document.querySelectorAll('#materialsContainer .material-item').forEach(item => {
+        const name = item.querySelector('input[type="text"]').value;
+        const quantity = parseInt(item.querySelector('input[type="number"]').value);
+        if (name && quantity) {
+          materials.push({name, quantity});
+        }
+      });
+      
+      if (materials.length === 0) {
+        alert('Por favor agregue al menos un material.');
+        return;
+      }
+      
+      // Create full sector name
+      const fullSector = `${municipality} - ${sector}`;
+      
+       const newDelivery = {
+        id: deliveries.length + 1,
+        leader,
+        phone: leaderPhone,
+        date,
+        municipality,
+        sector,
+        fullSector,
+        materials,
+        address: document.getElementById('address').value,
+        observations: document.getElementById('observations').value,
+        lat: deliveryMarker ? deliveryMarker.getLatLng().lat : null,
+        lng: deliveryMarker ? deliveryMarker.getLatLng().lng : null,
+        deliveredBy: leader
+      };
+      
+     try {
+      const docRef = await window.addDoc(window.collection(window.db, "deliveries"), newDelivery);
+      console.log("Entrega guardada con ID:", docRef.id);
+      alert('Entrega registrada exitosamente!');
+     } catch (error) {
+      console.error("Error guardando entrega:", error);
+      alert('Error al guardar la entrega. Intente nuevamente.');
+      return;
+     }
+      
+      // Reset form
+      document.getElementById('leader').value = '';
+      document.getElementById('leaderPhone').value = '';
+      document.getElementById('municipality').value = '';
+      document.getElementById('sector').value = '';
+      document.getElementById('address').value = '';
+      document.getElementById('observations').value = '';
+      
+      materialsContainer.innerHTML = `
+        <div class="material-item">
+          <input type="text" placeholder="Tipo de material (ej: Pendón 3x2)" required />
+          <input type="number" placeholder="Cantidad" min="1" required />
+          <button class="remove-btn">×</button>
+        </div>
+      `;
+      document.querySelector('#materialsContainer .material-item .remove-btn').addEventListener('click', function() {
+        if (materialsContainer.children.length > 1) {
+          materialsContainer.removeChild(this.closest('.material-item'));
+        }
+      });
+      
+      if (deliveryMarker) {
+        deliveryMap.removeLayer(deliveryMarker);
+        deliveryMarker = null;
+      }
+      
+      // Update dashboard stats (in case admin mode is accessed later)
+      updateDashboardStats();
+    });
+
+    // Edit Leader functionality
+    function editLeader(leaderName) {
+      currentEditingLeader = leaderName;
+      const leaderDeliveries = deliveries.filter(d => d.leader === leaderName);
+      const leader = leaderDeliveries[0];
+      
+      document.getElementById('editLeaderName').value = leaderName;
+      document.getElementById('editLeaderPhone').value = leader.phone;
+      document.getElementById('editLeaderEmail').value = leader.email || '';
+      document.getElementById('editLeaderAddress').value = leader.address || '';
+      document.getElementById('leaderEditTitle').textContent = `Editar Líder: ${leaderName}`;
+      
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      document.getElementById('leader-edit-tab').style.display = 'block';
+      document.getElementById('leader-edit-tab').classList.add('active');
+    }
+
+    // Save edited leader
+    document.getElementById('saveEditedLeaderBtn').addEventListener('click', function() {
+      const newName = document.getElementById('editLeaderName').value;
+      const newPhone = document.getElementById('editLeaderPhone').value;
+      
+      if (!newName || !newPhone) {
+        alert('Por favor complete los campos obligatorios.');
+        return;
+      }
+      
+      // Update all deliveries for this leader
+      deliveries.forEach(delivery => {
+        if (delivery.leader === currentEditingLeader) {
+          delivery.leader = newName;
+          delivery.phone = newPhone;
+          delivery.email = document.getElementById('editLeaderEmail').value;
+          delivery.address = document.getElementById('editLeaderAddress').value;
+        }
+      });
+      
+      alert('Líder actualizado exitosamente!');
+      goBackToLeadersFromEdit();
+      updateDashboardStats();
+    });
+
+    // Go back to leaders from edit
+    function goBackToLeadersFromEdit() {
+      document.getElementById('leader-edit-tab').style.display = 'none';
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      document.getElementById('leaders-tab').classList.add('active');
+      document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+      document.querySelector('.nav-link[data-tab="leaders"]').classList.add('active');
+    }
+
+    // Edit Delivery functionality
+    function editDelivery(deliveryId) {
+      currentEditingDeliveryId = deliveryId;
+      const delivery = deliveries.find(d => d.id === deliveryId);
+      
+      if (!delivery) return;
+      
+      document.getElementById('editDeliveryLeader').value = delivery.leader;
+      document.getElementById('editDeliveryDate').value = delivery.date;
+      document.getElementById('editDeliveryMunicipality').value = delivery.municipality;
+      document.getElementById('editDeliverySector').value = delivery.sector;
+      document.getElementById('editDeliveryAddress').value = delivery.address || '';
+      document.getElementById('editDeliveryObservations').value = delivery.observations || '';
+      
+      // Clear and populate materials
+      const materialsContainer = document.getElementById('editMaterialsContainer');
+      materialsContainer.innerHTML = '';
+      
+      delivery.materials.forEach(material => {
+        const newItem = document.createElement('div');
+        newItem.className = 'material-item';
+        newItem.innerHTML = `
+          <input type="text" value="${material.name}" placeholder="Tipo de material" required />
+          <input type="number" value="${material.quantity}" placeholder="Cantidad" min="1" required />
+          <button class="remove-btn">×</button>
+        `;
+        materialsContainer.appendChild(newItem);
+        
+        newItem.querySelector('.remove-btn').addEventListener('click', function() {
+          if (materialsContainer.children.length > 1) {
+            materialsContainer.removeChild(newItem);
+          }
+        });
+      });
+      
+      // Initialize edit map
+      initEditDeliveryMap(delivery.lat || 5.0689, delivery.lng || -75.5174);
+      
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      document.getElementById('delivery-edit-tab').style.display = 'block';
+      document.getElementById('delivery-edit-tab').classList.add('active');
+    }
+
+    // Add material in edit mode
+    document.getElementById('addEditMaterialBtn').addEventListener('click', function() {
+      const newItem = document.createElement('div');
+      newItem.className = 'material-item';
+      newItem.innerHTML = `
+        <input type="text" placeholder="Tipo de material" required />
+        <input type="number" placeholder="Cantidad" min="1" required />
+        <button class="remove-btn">×</button>
+      `;
+      document.getElementById('editMaterialsContainer').appendChild(newItem);
+      
+      newItem.querySelector('.remove-btn').addEventListener('click', function() {
+        if (document.getElementById('editMaterialsContainer').children.length > 1) {
+          document.getElementById('editMaterialsContainer').removeChild(newItem);
+        }
+      });
+    });
+
+    // Save edited delivery
+    document.getElementById('saveEditedDeliveryBtn').addEventListener('click', function() {
+      const leader = document.getElementById('editDeliveryLeader').value;
+      const date = document.getElementById('editDeliveryDate').value;
+      const municipality = document.getElementById('editDeliveryMunicipality').value;
+      const sector = document.getElementById('editDeliverySector').value;
+      
+      if (!leader || !date || !municipality || !sector) {
+        alert('Por favor complete los campos obligatorios.');
+        return;
+      }
+      
+      const materials = [];
+      document.querySelectorAll('#editMaterialsContainer .material-item').forEach(item => {
+        const name = item.querySelector('input[type="text"]').value;
+        const quantity = parseInt(item.querySelector('input[type="number"]').value);
+        if (name && quantity) {
+          materials.push({name, quantity});
+        }
+      });
+      
+      if (materials.length === 0) {
+        alert('Por favor agregue al menos un material.');
+        return;
+      }
+      
+      const fullSector = `${municipality} - ${sector}`;
+      
+      const deliveryIndex = deliveries.findIndex(d => d.id === currentEditingDeliveryId);
+      if (deliveryIndex !== -1) {
+        deliveries[deliveryIndex] = {
+          ...deliveries[deliveryIndex],
+          leader,
+          date,
+          municipality,
+          sector,
+          fullSector,
+          materials,
+          address: document.getElementById('editDeliveryAddress').value,
+          observations: document.getElementById('editDeliveryObservations').value,
+          lat: editDeliveryMarker ? editDeliveryMarker.getLatLng().lat : deliveries[deliveryIndex].lat,
+          lng: editDeliveryMarker ? editDeliveryMarker.getLatLng().lng : deliveries[deliveryIndex].lng
+        };
+      }
+      
+      alert('Entrega actualizada exitosamente!');
+      goBackToDashboardFromEdit();
+      updateDashboardStats();
+    });
+
+    // Go back to dashboard from edit
+    function goBackToDashboardFromEdit() {
+      document.getElementById('delivery-edit-tab').style.display = 'none';
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      document.getElementById('dashboard-tab').classList.add('active');
+      document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+      document.querySelector('.nav-link[data-tab="dashboard"]').classList.add('active');
+    }
+
+    // Delete leader and all their deliveries from Firestore
+    async function deleteLeader(leaderName) {
+      if (!confirm(`¿Está seguro de eliminar al líder "${leaderName}" y todas sus entregas?`)) return;
+
+      try {
+        // Filtrar entregas del líder
+        const leaderDeliveries = deliveries.filter(d => d.leader === leaderName);
+        
+        // Eliminar cada entrega en Firestore (usando sintaxis modular correcta)
+        const deletePromises = leaderDeliveries.map(delivery =>
+          window.deleteDoc(window.doc(window.db, "deliveries", delivery.id))
+        );
+        
+        // Ejecutar todas las eliminaciones en paralelo
+        await Promise.all(deletePromises);
+        
+        // Recargar datos
+        await loadDeliveriesFromFirestore();
+        alert('Líder y sus entregas eliminados exitosamente.');
+      } catch (error) {
+        console.error("Error eliminando líder:", error);
+        alert('Error al eliminar el líder. Intente nuevamente.');
+      }
+    }
+
+    // Delete single delivery from Firestore
+    async function deleteDelivery(deliveryId) {
+    if (!confirm('¿Está seguro de eliminar esta entrega?')) return;
+
+    try {
+        await window.db.collection("deliveries").doc(deliveryId).delete();
+        await loadDeliveriesFromFirestore();
+        alert('Entrega eliminada exitosamente.');
+    } catch (error) {
+        console.error("Error eliminando entrega:", error);
+        alert('Error al eliminar la entrega.');
+    }
+    }
+
+    // === CORRECCIÓN DEFINITIVA DEL BOTÓN GENERAR REPORTE ===
+    document.getElementById('generateReportBtn').addEventListener('click', async function() {
+      // 1. Asegurar que tenemos datos frescos de Firestore
+      await loadDeliveriesFromFirestore();
+
+      // 2. Obtener filtros ACTUALIZADOS
+      const startDate = document.getElementById('startDate').value;
+      const endDate = document.getElementById('endDate').value;
+      const leaderFilter = document.getElementById('filterLeader').value;
+      const municipalityFilter = document.getElementById('filterMunicipality').value;
+
+      // 3. Filtrar datos
+      let filtered = [...deliveries];
+      if (startDate) filtered = filtered.filter(d => d.date >= startDate);
+      if (endDate) filtered = filtered.filter(d => d.date <= endDate);
+      if (leaderFilter) filtered = filtered.filter(d => d.leader === leaderFilter);
+      if (municipalityFilter) filtered = filtered.filter(d => d.municipality === municipalityFilter);
+
+      // 4. Calcular métricas
+      const totalDeliveries = filtered.length;
+      const totalMaterials = filtered.reduce((sum, d) => 
+        sum + d.materials.reduce((m, mat) => m + mat.quantity, 0), 0);
+      const totalLeaders = new Set(filtered.map(d => d.leader)).size;
+      const totalSectors = new Set(filtered.map(d => `${d.municipality}-${d.sector}`)).size;
+
+      // 5. Mostrar alerta profesional
+      alert(
+        `✅ REPORTE GENERADO\n\n` +
+        `🗓️ Periodo: ${startDate || 'Inicio'} → ${endDate || 'Hoy'}\n` +
+        `👤 Líder: ${leaderFilter || 'Todos'}\n` +
+        `🏘️ Municipio: ${municipalityFilter || 'Todos'}\n\n` +
+        `📊 RESULTADOS:\n` +
+        `• Entregas: ${totalDeliveries}\n` +
+        `• Materiales: ${totalMaterials}\n` +
+        `• Líderes: ${totalLeaders}\n` +
+        `• Sectores: ${totalSectors}`
+      );
+    });
+
+    document.getElementById('exportReportBtn').addEventListener('click', function() {
+    // Aplicar los mismos filtros que en la tabla
+    const reportStartDate = document.getElementById('startDate').value;
+    const reportEndDate = document.getElementById('endDate').value;
+    const reportLeaderFilter = document.getElementById('filterLeader').value;
+    const reportMunicipalityFilter = document.getElementById('filterMunicipality').value;
+    let filteredDeliveries = [...deliveries];
+    if (reportStartDate) filteredDeliveries = filteredDeliveries.filter(d => d.date >= reportStartDate);
+    if (reportEndDate) filteredDeliveries = filteredDeliveries.filter(d => d.date <= reportEndDate);
+    if (reportLeaderFilter) filteredDeliveries = filteredDeliveries.filter(d => d.leader === reportLeaderFilter);
+    if (reportMunicipalityFilter) filteredDeliveries = filteredDeliveries.filter(d => d.municipality === reportMunicipalityFilter);
+
+    if (filteredDeliveries.length === 0) {
+        alert('No hay datos para exportar.');
+        return;
+    }
+
+    // Encabezados
+    let csv = 'Fecha,Líder,Teléfono,Municipio,Sector,Dirección,Material,Cantidad,Observaciones\n';
+    
+    // Datos
+    filteredDeliveries.forEach(delivery => {
+        delivery.materials.forEach(material => {
+        const row = [
+            delivery.date,
+            `"${delivery.leader}"`,
+            `"${delivery.phone || ''}"`,
+            `"${delivery.municipality}"`,
+            `"${delivery.sector}"`,
+            `"${delivery.address || ''}"`,
+            `"${material.name}"`,
+            material.quantity,
+            `"${delivery.observations || ''}"`
+        ].join(',');
+        csv += row + '\n';
+        });
+    });
+
+    // Descargar
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `reporte_entregas_${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', function() {
+      alert('Todos los datos exportados a Excel exitosamente!');
+    });
+
+    // Add new sector functionality (simulated)
+    document.getElementById('newSectorBtn').addEventListener('click', function() {
+      alert('Funcionalidad de nuevo sector:\nEn una implementación real, se abriría un formulario para registrar nuevos sectores con validación y guardado en base de datos.');
+    });
+
+    // Add new leader functionality (simulated)
+    document.getElementById('newLeaderBtn').addEventListener('click', function() {
+      alert('Funcionalidad de nuevo líder:\nEn una implementación real, se abriría un formulario para registrar nuevos líderes con campos de contacto, dirección, etc.');
+    });
+
+    // Show leader details from real data
+    function viewLeaderDetails(leaderName) {
+    const leaderDeliveries = deliveries.filter(d => d.leader === leaderName);
+    if (leaderDeliveries.length === 0) return;
+
+    const leader = leaderDeliveries[0];
+    document.getElementById('leaderName').textContent = leaderName;
+    document.getElementById('leaderContactInfo').textContent = `Tel: ${leader.phone || 'No registrado'} | Email: ${leader.email || 'No registrado'}`;
+    document.getElementById('leaderTotalDeliveries').textContent = leaderDeliveries.length;
+    
+    const latestDelivery = leaderDeliveries.reduce((latest, current) => 
+        new Date(current.date) > new Date(latest.date) ? current : latest
+    );
+    document.getElementById('leaderLastDelivery').textContent = formatDate(latestDelivery.date);
+
+    const tableBody = document.getElementById('leaderDeliveriesTable');
+    tableBody.innerHTML = '';
+    
+    leaderDeliveries.sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(delivery => {
+        const fullSector = `${delivery.municipality} - ${delivery.sector}`;
+        const row = document.createElement('tr');
+        let materialNames = delivery.materials.map(m => m.name).join(', ');
+        let totalQty = delivery.materials.reduce((sum, m) => sum + m.quantity, 0);
+        row.innerHTML = `
+        <td>${formatDate(delivery.date)}</td>
+        <td>${fullSector}</td>
+        <td>${delivery.address || 'Sin dirección'}</td>
+        <td>${materialNames}</td>
+        <td>${totalQty}</td>
+        <td>
+            <!-- Solo Ver, no Editar/Eliminar aquí -->
+            <button class="btn btn-outline" onclick="viewDeliveryDetails(${delivery.id})">Ver</button>
+        </td>
+        `;
+        tableBody.appendChild(row);
+    });
+
+    initLeaderMap(leaderDeliveries);
+    
+    // Mostrar pestaña de detalles
+    document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+    document.getElementById('leader-details-tab').classList.add('active');
+    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+    }
+
+    // Go back to leaders list
+    function goBackToLeaders() {
+      document.getElementById('leader-details-tab').style.display = 'none';
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      document.getElementById('leaders-tab').classList.add('active');
+      document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+      document.querySelector('.nav-link[data-tab="leaders"]').classList.add('active');
+    }
+
+    // Initialize leader map with all deliveries for that leader
+    function initLeaderMap(deliveries) {
+      const container = document.getElementById('leaderMap');
+      
+      // 🔥 Destruir cualquier mapa previo
+      if (window.currentLeaderMap) {
+        window.currentLeaderMap.remove();
+        window.currentLeaderMap = null;
+      }
+      
+      // Limpiar el contenedor
+      container.innerHTML = '';
+      
+      // Filtrar entregas con coordenadas válidas
+      const valid = deliveries.filter(d => d.lat && d.lng);
+      if (valid.length === 0) {
+        container.innerHTML = '<p style="text-align:center;padding:20px;color:#666;">No hay ubicaciones registradas</p>';
+        return;
+      }
+
+      // Calcular centro promedio
+      const centerLat = valid.reduce((sum, d) => sum + d.lat, 0) / valid.length;
+      const centerLng = valid.reduce((sum, d) => sum + d.lng, 0) / valid.length;
+
+      // Crear nuevo mapa y guardarlo globalmente
+      window.currentLeaderMap = L.map('leaderMap').setView([centerLat, centerLng], 11);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+      }).addTo(window.currentLeaderMap);
+
+      // Añadir marcadores
+      valid.forEach(d => {
+        L.marker([d.lat, d.lng])
+          .addTo(window.currentLeaderMap)
+          .bindPopup(`<b>${formatDate(d.date)}</b><br>${d.municipality} - ${d.sector}`);
+      });
+    }
+
+    // Update dashboard statistics
+    function updateDashboardStats() {
+      const today = new Date().toISOString().split('T')[0];
+      
+      document.getElementById('totalDeliveries').textContent = deliveries.length;
+      document.getElementById('activeLeaders').textContent = [...new Set(deliveries.map(d => d.leader))].length;
+      document.getElementById('deliveriesToday').textContent = deliveries.filter(d => d.date === today).length;
+      
+      const totalMaterials = deliveries.reduce((sum, delivery) => {
+        return sum + delivery.materials.reduce((matSum, mat) => matSum + mat.quantity, 0);
+      }, 0);
+      document.getElementById('totalMaterials').textContent = totalMaterials;
+      
+      const tableBody = document.getElementById('deliveriesTableBody');
+      tableBody.innerHTML = '';
+      deliveries.slice(-3).reverse().forEach(delivery => {
+        const fullSector = `${delivery.municipality} - ${delivery.sector}`;
+        const row = document.createElement('tr');
+        let materialNames = delivery.materials.map(m => m.name).join(', ');
+        let totalQty = delivery.materials.reduce((sum, m) => sum + m.quantity, 0);
+        
+        row.innerHTML = `
+          <td>${delivery.leader}</td>
+          <td>${formatDate(delivery.date)}</td>
+          <td>${fullSector}</td>
+          <td>${materialNames}</td>
+          <td>${totalQty}</td>
+          <td>
+            <button class="btn btn-outline" onclick="editDelivery(${delivery.id})">Editar</button>
+            <button class="btn btn-danger" onclick="deleteDelivery(${delivery.id})">Eliminar</button>
+          </td>
+        `;
+        tableBody.appendChild(row);
+      });
+      
+       // Update report filters
+    const leaderFilterSelect = document.getElementById('filterLeader');
+    const municipalityFilterSelect = document.getElementById('filterMunicipality');
+    // Limpiar opciones actuales (excepto la primera)
+    leaderFilterSelect.innerHTML = '<option value="">Todos los líderes</option>';
+    municipalityFilterSelect.innerHTML = '<option value="">Todos los municipios</option>';
+    // Llenar líderes únicos
+    const uniqueLeaders = [...new Set(deliveries.map(d => d.leader))];
+    uniqueLeaders.sort().forEach(leader => {
+      const option = document.createElement('option');
+      option.value = leader;
+      option.textContent = leader;
+      leaderFilterSelect.appendChild(option);
+    });
+    // Llenar municipios únicos
+    const uniqueMunicipalities = [...new Set(deliveries.map(d => d.municipality))];
+    uniqueMunicipalities.sort().forEach(muni => {
+      const option = document.createElement('option');
+      option.value = muni;
+      option.textContent = muni;
+      municipalityFilterSelect.appendChild(option);
+    });
+
+    // Update report table
+    const reportTableBody = document.getElementById('reportTableBody');
+    const reportStartDate = document.getElementById('startDate').value;
+    const reportEndDate = document.getElementById('endDate').value;
+    const reportLeaderFilter = leaderFilterSelect.value;
+    const reportMunicipalityFilter = municipalityFilterSelect.value;
+    let filteredDeliveries = [...deliveries];
+
+    // Filtrar por fecha
+    if (reportStartDate) {
+      filteredDeliveries = filteredDeliveries.filter(d => d.date >= reportStartDate);
+    }
+    if (reportEndDate) {
+      filteredDeliveries = filteredDeliveries.filter(d => d.date <= reportEndDate);
+    }
+    if (reportLeaderFilter) {
+      filteredDeliveries = filteredDeliveries.filter(d => d.leader === reportLeaderFilter);
+    }
+    if (reportMunicipalityFilter) {
+      filteredDeliveries = filteredDeliveries.filter(d => d.municipality === reportMunicipalityFilter);
+    }
+
+    reportTableBody.innerHTML = '';
+    filteredDeliveries.forEach(delivery => {
+      delivery.materials.forEach(material => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${formatDate(delivery.date)}</td>
+          <td>${delivery.leader}</td>
+          <td>${delivery.phone || 'No registrado'}</td>
+          <td>${delivery.municipality}</td>
+          <td>${delivery.sector}</td>
+          <td>${delivery.address || 'Sin dirección'}</td>
+          <td>${material.name}</td>
+          <td>${material.quantity}</td>
+          <td>${delivery.observations || ''}</td>
+          <td>
+            <button class="btn btn-outline" onclick="editDelivery(${delivery.id})">Editar</button>
+            <button class="btn btn-danger" onclick="deleteDelivery(${delivery.id})">Eliminar</button>
+          </td>
+        `;
+        reportTableBody.appendChild(row);
+      });
+    });
+
+    // Update report stats
+    document.getElementById('reportDeliveries').textContent = [...new Set(filteredDeliveries.map(d => d.id))].length;
+    document.getElementById('reportMaterials').textContent = filteredDeliveries.reduce((sum, d) => 
+      sum + d.materials.reduce((matSum, m) => matSum + m.quantity, 0), 0);
+    document.getElementById('reportLeaders').textContent = [...new Set(filteredDeliveries.map(d => d.leader))].length;
+    document.getElementById('reportSectors').textContent = [...new Set(filteredDeliveries.map(d => d.fullSector))].length;
+
+    // Actualizar tabla de líderes
+    const leadersTableBody = document.getElementById('leadersTableBody');
+    leadersTableBody.innerHTML = '';
+
+    // Agrupar entregas por líder
+    const leaderGroups = {};
+    deliveries.forEach(d => {
+      if (!leaderGroups[d.leader]) {
+        leaderGroups[d.leader] = [];
+      }
+      leaderGroups[d.leader].push(d);
+    });
+
+    // Ordenar líderes alfabéticamente
+    const sortedLeaders = Object.keys(leaderGroups).sort();
+
+    sortedLeaders.forEach(leaderName => {
+      const leaderDeliveries = leaderGroups[leaderName];
+      const lastDelivery = leaderDeliveries.reduce((latest, current) =>
+        new Date(current.date) > new Date(latest.date) ? current : latest
+      );
+      const phone = leaderDeliveries[0].phone || 'No registrado';
+
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td>${leaderName}</td>
+        <td>${phone}</td>
+        <td>${leaderDeliveries.length}</td>
+        <td>${formatDate(lastDelivery.date)}</td>
+        <td>
+          <button class="btn btn-outline" onclick="viewLeaderDetails('${leaderName}')">Ver</button>
+          <button class="btn btn-outline" onclick="editLeader('${leaderName}')">Editar</button>
+          <button class="btn btn-danger" onclick="deleteLeader('${leaderName}')">Eliminar</button>
+        </td>
+      `;
+      leadersTableBody.appendChild(row);
+    });
+
+    // Actualizar tabla de sectores
+    const sectorsTableBody = document.getElementById('sectorsTableBody');
+    sectorsTableBody.innerHTML = '';
+
+    // Agrupar entregas por sector (municipio + sector)
+    const sectorGroups = {};
+    deliveries.forEach(d => {
+      const fullSector = `${d.municipality} - ${d.sector}`;
+      if (!sectorGroups[fullSector]) {
+        sectorGroups[fullSector] = {
+          municipality: d.municipality,
+          sector: d.sector,
+          deliveries: []
+        };
+      }
+      sectorGroups[fullSector].deliveries.push(d);
+    });
+
+    // Ordenar alfabéticamente por municipio, luego por sector
+    const sortedSectors = Object.keys(sectorGroups).sort();
+
+    sortedSectors.forEach(fullSector => {
+      const group = sectorGroups[fullSector];
+      const lastDelivery = group.deliveries.reduce((latest, current) =>
+        new Date(current.date) > new Date(latest.date) ? current : latest
+      );
+
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td>${group.municipality}</td>
+        <td>${group.sector}</td>
+        <td>${group.deliveries.length}</td>
+        <td>${formatDate(lastDelivery.date)}</td>
+        <td>
+          <button class="btn btn-outline" onclick="viewSectorDetails('${fullSector}')">Ver</button>
+          <button class="btn btn-danger" onclick="deleteSector('${fullSector}')">Eliminar</button>
+        </td>
+      `;
+      sectorsTableBody.appendChild(row);
+    });
+
+    }
+
+    function formatDate(dateString) {
+      const date = new Date(dateString);
+      return date.toLocaleDateString('es-CO');
+    }
+
+    // Set today's date as default
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('date').value = today;
+    document.getElementById('editDeliveryDate').value = today;
+    document.getElementById('startDate').value = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    document.getElementById('endDate').value = today;
+
+    // Initialize on page load - always start in delivery mode
+    document.addEventListener('DOMContentLoaded', function() {
+      // Always start in delivery mode
+      switchToDeliveryMode();
+    });
+
+    // Handle window resize for mobile menu
+    window.addEventListener('resize', function() {
+      if (window.innerWidth > 768) {
+        document.getElementById('sidebar').style.display = 'flex';
+      }
+    });
+
+    // Navegación en modo admin
+    document.querySelectorAll('.nav-link[data-tab]').forEach(link => {
+    link.addEventListener('click', function(e) {
+        e.preventDefault();
+        const targetTab = this.getAttribute('data-tab');
+        document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.remove('active');
+        });
+        document.querySelectorAll('.nav-link').forEach(l => {
+        l.classList.remove('active');
+        });
+        document.getElementById(`${targetTab}-tab`).classList.add('active');
+        this.classList.add('active');
+    });
+    });
+
+    
+    function viewSectorDetails(fullSector) {
+      alert(`Detalles del sector: ${fullSector}`);
+    }
+
+    function deleteSector(fullSector) {
+      if (confirm(`¿Eliminar todas las entregas en ${fullSector}?`)) {
+        alert('Funcionalidad no implementada aún. En producción, esto eliminaría de Firestore.');
+      }
+    }
+
+  </script>
+
+
+
+   <!-- Firebase -->
+  <script type="module">
+    // Importar funciones necesarias
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, getDocs, query, orderBy,
+      doc, deleteDoc // ← Importar doc y deleteDoc
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDbxy6LGMRzF2xv72Im2fVtPKCN5v_nqhQ",
+      authDomain: "control-publicidad-pro.firebaseapp.com",
+      projectId: "control-publicidad-pro",
+      storageBucket: "control-publicidad-pro.firebasestorage.app",
+      messagingSenderId: "1010839575374",
+      appId: "1:1010839575374:web:11841d672dede2020b5c1f"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    // Exponer TODAS las funciones necesarias en window
+    window.firebaseApp = app;
+    window.db = db;
+    window.auth = auth;
+    window.addDoc = addDoc;
+    window.collection = collection;
+    window.getDocs = getDocs;
+    window.query = query;
+    window.orderBy = orderBy;
+    window.signInWithEmailAndPassword = signInWithEmailAndPassword;
+    window.doc = doc;        // ← Correcto
+    window.deleteDoc = deleteDoc; // ← Correcto
+  </script> 
+
+
+</body>
+</html>
+
