@@ -574,29 +574,51 @@
         grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       }
     }
+
+    /* Modo entrega: hacer que los campos se apilen en móvil */
+    .hide-in-admin-mode .form-row {
+      flex-direction: column;
+      gap: 15px;
+    }
+    .hide-in-admin-mode .form-group {
+      min-width: 100% !important;
+    }
+    .hide-in-admin-mode .btn {
+      width: 100%;
+      padding: 12px;
+      font-size: 1rem;
+    }
+    .hide-in-admin-mode .materials-section .material-item {
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hide-in-admin-mode .materials-section .material-item input {
+      min-width: 100% !important;
+    }
     
     @media (max-width: 480px) {
-      .dashboard-cards {
-        grid-template-columns: 1fr;
-      }
-      
-      .btn {
-        padding: 8px 16px;
-        font-size: 0.9rem;
-      }
-      
-      .form-container {
-        padding: 20px;
-      }
-      
-      .material-item input {
-        min-width: 120px;
-      }
-      
-      .mode-selector {
-        top: 60px;
-      }
+    .dashboard-cards {
+      grid-template-columns: 1fr;
     }
+    .btn {
+      padding: 8px 16px;
+      font-size: 0.9rem;
+    }
+    .form-container {
+      padding: 15px;
+    }
+    .material-item input {
+      min-width: 100% !important;
+    }
+    .mode-selector {
+      top: 60px;
+    }
+    /* Mapa más pequeño en móviles pequeños */
+    .hide-in-admin-mode .map-container {
+      height: 250px;
+    }
+  }
+
   </style>
 </head>
 <body>
